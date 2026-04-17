@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DGTTC — Vérification des Documents</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<style>
+/* ══════════════════════════════════════════
+   ROOT & RESET
+══════════════════════════════════════════ */
+:root{
+  --navy:      #0B1E3D;
+  --navy-mid:  #112B52;
+  --navy-soft: #1A3A66;
+  --blue:      #1565C0;
+  --blue-v:    #1976D2;
+  --cyan:      #00B4D8;
+  --cyan-pale: #90E0EF;
+  --green:     #00C853;
+  --orange:    #FF9100;
+  --red:       #FF3D00;
+  --gold:      #FFD600;
+  --white:     #FFFFFF;
+  --off:       #F0F4F9;
+  --border:    rgba(255,255,255,.09);
+  --glass:     rgba(255,255,255,.05);
+  --glass2:    rgba(255,255,255,.1);
+  --text:      #E0EBF5;
+  --text-dim:  #7A9FC0;
+  --mono: 'IBM Plex Mono',monospace;
+  --sans: 'Outfit',sans-serif;
+  --display: 'Syne',sans-serif;
+  --rad: 14px;
+  --rad-sm: 8px;
+  --trans: .25s cubic-bezier(.4,0,.2,1);
+  --shadow: 0 8px 32px rgba(0,0,0,.35);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);
+  background:var(--navy);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--navy-mid)}
+::-webkit-scrollbar-thumb{background:var(--blue);border-radius:3px}
+
+/* Grid background */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(21,101,192,.06) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(21,101,192,.06) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+
+/* ══════════════════════════════════════════
+   UTILITIES
+══════════════════════════════════════════ */
+.hidden{display:none!important}
+.page{display:none;position:relative;z-index:1}
+.page.active{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* Badges */
+.badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 14px;border-radius:50px;
+  font-family:var(--mono);font-size:.72rem;font-weight:600;letter-spacing:.8px;
+  text-transform:uppercase;
+}
+.badge-ok{background:rgba(0,200,83,.15);color:var(--green);border:1px solid rgba(0,200,83,.3)}
+.badge-warn{background:rgba(255,145,0,.15);color:var(--orange);border:1px solid rgba(255,145,0,.3)}
+.badge-danger{background:rgba(255,61,0,.15);color:var(--red);border:1px solid rgba(255,61,0,.3)}
+.badge-info{background:rgba(0,180,216,.15);color:var(--cyan);border:1px solid rgba(0,180,216,.3)}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:11px 24px;border-radius:var(--rad-sm);border:none;
+  font-family:var(--sans);font-weight:600;font-size:.88rem;
+  cursor:pointer;transition:var(--trans);letter-spacing:.2px;
+}
+.btn-primary{
+  background:var(--blue-v);color:#fff;
+  box-shadow:0 4px 20px rgba(25,118,210,.4);
+}
+.btn-primary:hover{background:#1E88E5;transform:translateY(-1px);box-shadow:0 6px 24px rgba(25,118,210,.5)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{
+  background:var(--glass2);color:var(--text);
+  border:1px solid var(--border);
+}
+.btn-secondary:hover{background:rgba(255,255,255,.15)}
+.btn-danger{background:rgba(255,61,0,.2);color:var(--red);border:1px solid rgba(255,61,0,.3)}
+.btn-danger:hover{background:rgba(255,61,0,.3)}
+.btn-success{background:rgba(0,200,83,.2);color:var(--green);border:1px solid rgba(0,200,83,.3)}
+.btn-success:hover{background:rgba(0,200,83,.3)}
+.btn-sm{padding:7px 16px;font-size:.8rem}
+.btn-full{width:100%;justify-content:center;padding:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important}
+
+/* Cards */
+.card{
+  background:var(--glass);
+  border:1px solid var(--border);
+  border-radius:var(--rad);
+  backdrop-filter:blur(12px);
+  padding:24px;
+}
+
+/* Form */
+.form-group{margin-bottom:18px}
+.form-label{
+  display:block;font-size:.78rem;font-weight:600;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;
+}
+.form-input,.form-select{
+  width:100%;padding:12px 16px;
+  background:rgba(255,255,255,.06);
+  border:1px solid var(--border);
+  border-radius:var(--rad-sm);
+  color:var(--text);font-family:var(--sans);font-size:.95rem;
+  transition:var(--trans);outline:none;
+}
+.form-input:focus,.form-select:focus{
+  border-color:var(--cyan);
+  background:rgba(0,180,216,.07);
+  box-shadow:0 0 0 3px rgba(0,180,216,.12);
+}
+.form-input::placeholder{color:var(--text-dim);opacity:.6}
+.form-select option{background:var(--navy-mid);color:var(--text)}
+.input-icon{position:relative}
+.input-icon i{
+  position:absolute;left:14px;top:50%;transform:translateY(-50%);
+  color:var(--text-dim);font-size:.88rem;pointer-events:none;
+}
+.input-icon .form-input{padding-left:40px}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:28px;right:28px;z-index:9000;
+  padding:14px 22px;border-radius:var(--rad-sm);
+  font-size:.88rem;font-weight:500;max-width:340px;
+  box-shadow:var(--shadow-lg);
+  transform:translateY(80px);opacity:0;
+  transition:all .35s cubic-bezier(.34,1.56,.64,1);
+  border-left:4px solid transparent;
+  font-family:var(--sans);
+}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{background:#0D2B1A;color:#69F0AE;border-color:var(--green)}
+#toast.warn{background:#2B1D00;color:#FFD740;border-color:var(--orange)}
+#toast.err{background:#2B0A00;color:#FF6E40;border-color:var(--red)}
+#toast.info{background:#001A2B;color:#80D8FF;border-color:var(--cyan)}
+
+/* Loader */
+#boot-screen{
+  position:fixed;inset:0;background:var(--navy);z-index:9999;
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:20px;
+}
+.boot-logo{
+  font-family:var(--display);font-size:2.4rem;font-weight:800;
+  color:var(--white);letter-spacing:3px;
+}
+.boot-logo span{color:var(--cyan)}
+.boot-bar{
+  width:240px;height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;
+}
+.boot-bar::after{
+  content:'';display:block;height:100%;width:40%;
+  background:linear-gradient(90deg,var(--cyan),var(--blue-v));
+  border-radius:2px;
+  animation:barLoad 1.2s ease-in-out infinite alternate;
+}
+@keyframes barLoad{from{transform:translateX(-100%)}to{transform:translateX(250%)}  }
+
+/* ══════════════════════════════════════════
+   LOGIN PAGE
+══════════════════════════════════════════ */
+#page-login{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:20px;
+}
+.login-wrap{width:100%;max-width:420px}
+.login-header{text-align:center;margin-bottom:36px}
+.login-emblem{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 20px;font-size:2rem;
+  box-shadow:0 0 40px rgba(0,180,216,.3);
+  position:relative;
+}
+.login-emblem::after{
+  content:'';position:absolute;inset:-6px;border-radius:50%;
+  border:2px solid rgba(0,180,216,.25);
+  animation:pulse-ring 2.5s ease-in-out infinite;
+}
+@keyframes pulse-ring{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.08);opacity:.2}}
+.login-header h1{
+  font-family:var(--display);font-size:1.6rem;font-weight:800;
+  letter-spacing:2px;color:var(--white);
+}
+.login-header p{color:var(--text-dim);font-size:.85rem;margin-top:6px}
+.login-card{
+  background:rgba(17,43,82,.85);
+  border:1px solid rgba(0,180,216,.2);
+  border-radius:var(--rad);padding:32px;
+  backdrop-filter:blur(20px);
+  box-shadow:var(--shadow-lg);
+}
+.login-footer{
+  text-align:center;margin-top:20px;
+  font-size:.75rem;color:var(--text-dim);
+  font-family:var(--mono);letter-spacing:.5px;
+}
+.login-footer span{color:var(--cyan)}
+
+/* ══════════════════════════════════════════
+   APP SHELL
+══════════════════════════════════════════ */
+#app-shell{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{
+  width:250px;flex-shrink:0;
+  background:rgba(11,30,61,.95);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;
+  overflow-y:auto;z-index:50;
+  backdrop-filter:blur(20px);
+}
+.sidebar-brand{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+}
+.brand-logo{
+  font-family:var(--display);font-size:1.25rem;font-weight:800;
+  color:var(--white);letter-spacing:2px;margin-bottom:4px;
+}
+.brand-logo span{color:var(--cyan)}
+.brand-sub{font-size:.7rem;color:var(--text-dim);letter-spacing:.5px;font-family:var(--mono)}
+.sidebar-user{
+  padding:16px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+}
+.user-avatar{
+  width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-weight:700;font-size:.95rem;color:#fff;
+  flex-shrink:0;
+}
+.user-name{font-size:.82rem;font-weight:600;color:var(--white)}
+.user-role{font-size:.7rem;color:var(--cyan);font-family:var(--mono);text-transform:uppercase;letter-spacing:.5px}
+.user-zone{font-size:.7rem;color:var(--text-dim);margin-top:2px}
+
+.sidebar-nav{flex:1;padding:12px 0}
+.nav-section-label{
+  font-size:.65rem;font-weight:700;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:1.5px;
+  padding:12px 20px 6px;font-family:var(--mono);
+}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 20px;cursor:pointer;
+  color:var(--text-dim);font-size:.88rem;font-weight:500;
+  border-left:3px solid transparent;
+  transition:var(--trans);text-decoration:none;
+}
+.nav-item:hover{
+  background:var(--glass2);color:var(--text);
+  border-left-color:var(--blue);
+}
+.nav-item.active{
+  background:rgba(21,101,192,.15);
+  color:var(--cyan);border-left-color:var(--cyan);
+}
+.nav-item i{width:18px;text-align:center;font-size:.9rem}
+.nav-badge{
+  margin-left:auto;background:var(--red);color:#fff;
+  font-size:.65rem;font-weight:700;padding:2px 7px;
+  border-radius:50px;font-family:var(--mono);
+}
+
+.sidebar-foot{
+  padding:16px 20px;border-top:1px solid var(--border);
+}
+.sidebar-version{font-size:.68rem;color:var(--text-dim);font-family:var(--mono);margin-bottom:10px}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;min-height:100vh}
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(11,30,61,.9);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;height:60px;
+  display:flex;align-items:center;justify-content:space-between;
+  backdrop-filter:blur(16px);
+}
+.topbar-title{
+  font-family:var(--display);font-size:1rem;font-weight:700;
+  color:var(--white);letter-spacing:.5px;
+}
+.topbar-right{display:flex;align-items:center;gap:14px}
+.topbar-time{
+  font-family:var(--mono);font-size:.8rem;color:var(--text-dim);
+}
+.notif-btn{
+  width:36px;height:36px;border-radius:var(--rad-sm);
+  background:var(--glass);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text-dim);transition:var(--trans);
+  position:relative;
+}
+.notif-btn:hover{color:var(--text);background:var(--glass2)}
+.notif-dot{
+  position:absolute;top:6px;right:6px;width:7px;height:7px;
+  background:var(--red);border-radius:50%;border:1.5px solid var(--navy);
+}
+.content{padding:28px}
+
+/* Burger mobile */
+.burger-btn{
+  display:none;width:36px;height:36px;
+  background:var(--glass);border:1px solid var(--border);
+  border-radius:var(--rad-sm);align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text);font-size:1rem;
+}
+
+/* ══════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════ */
+.stats-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;margin-bottom:28px;
+}
+.stat-card{
+  background:var(--glass);border:1px solid var(--border);
+  border-radius:var(--rad);padding:20px;
+  display:flex;align-items:center;gap:16px;
+  transition:var(--trans);
+}
+.stat-card:hover{background:var(--glass2);transform:translateY(-2px)}
+.stat-icon{
+  width:48px;height:48px;border-radius:var(--rad-sm);
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+  flex-shrink:0;
+}
+.stat-val{
+  font-family:var(--display);font-size:1.9rem;font-weight:800;
+  color:var(--white);line-height:1;
+}
+.stat-label{font-size:.78rem;color:var(--text-dim);margin-top:4px;font-family:var(--mono)}
+
+/* Chart bars */
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:100px;padding:0 4px}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bar{
+  width:100%;border-radius:4px 4px 0 0;min-height:4px;
+  transition:height .6s cubic-bezier(.4,0,.2,1);
+}
+.bar-lbl{font-size:.65rem;color:var(--text-dim);font-family:var(--mono);text-align:center}
+
+/* ══════════════════════════════════════════
+   VÉRIFICATION
+══════════════════════════════════════════ */
+.verif-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:24px;
+}
+@media(max-width:900px){.verif-grid{grid-template-columns:1fr}}
+
+.doc-types{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.doc-type-btn{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  padding:16px 12px;border-radius:var(--rad-sm);border:2px solid var(--border);
+  background:var(--glass);cursor:pointer;transition:var(--trans);color:var(--text-dim);
+  font-size:.78rem;font-weight:600;text-align:center;font-family:var(--sans);
+}
+.doc-type-btn i{font-size:1.5rem}
+.doc-type-btn:hover{border-color:var(--cyan);color:var(--text);background:rgba(0,180,216,.05)}
+.doc-type-btn.selected{
+  border-color:var(--cyan);color:var(--cyan);
+  background:rgba(0,180,216,.1);
+  box-shadow:0 0 20px rgba(0,180,216,.15);
+}
+
+.mode-toggle{
+  display:flex;gap:0;background:rgba(255,255,255,.05);
+  border-radius:var(--rad-sm);padding:4px;margin-bottom:20px;
+}
+.mode-btn{
+  flex:1;padding:9px;text-align:center;border:none;background:none;
+  border-radius:6px;cursor:pointer;font-family:var(--sans);font-weight:600;
+  font-size:.82rem;color:var(--text-dim);transition:var(--trans);
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.mode-btn.active{
+  background:var(--blue-v);color:#fff;
+  box-shadow:0 2px 12px rgba(25,118,210,.4);
+}
+
+/* QR scanner zone */
+.qr-zone{
+  border:2px dashed rgba(0,180,216,.35);
+  border-radius:var(--rad);padding:40px;
+  text-align:center;color:var(--text-dim);
+  background:rgba(0,180,216,.03);
+  transition:var(--trans);cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.qr-zone:hover{border-color:var(--cyan);background:rgba(0,180,216,.06)}
+.qr-corner{
+  position:absolute;width:20px;height:20px;border-color:var(--cyan);border-style:solid;
+}
+.qr-corner.tl{top:8px;left:8px;border-width:2px 0 0 2px}
+.qr-corner.tr{top:8px;right:8px;border-width:2px 2px 0 0}
+.qr-corner.bl{bottom:8px;left:8px;border-width:0 0 2px 2px}
+.qr-corner.br{bottom:8px;right:8px;border-width:0 2px 2px 0}
+.qr-scan-line{
+  position:absolute;left:12px;right:12px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--cyan),transparent);
+  animation:scanLine 2s ease-in-out infinite;
+  box-shadow:0 0 8px var(--cyan);
+}
+@keyframes scanLine{0%{top:20px}50%{top:calc(100% - 20px)}100%{top:20px}}
+.qr-zone.active .qr-scan-line{display:block}
+.qr-scan-line{display:none}
+.qr-icon{font-size:3rem;color:var(--cyan);opacity:.7;margin-bottom:12px}
+.qr-text{font-size:.85rem}
+.qr-text strong{display:block;color:var(--text);font-size:.95rem;margin-bottom:4px}
+
+/* Résultat */
+.result-box{
+  border-radius:var(--rad);overflow:hidden;
+  animation:fadeUp .4s ease;
+}
+.result-header{
+  padding:20px 24px;display:flex;align-items:center;
+  justify-content:space-between;gap:16px;
+}
+.result-header.ok{background:linear-gradient(135deg,rgba(0,200,83,.15),rgba(0,200,83,.05));border:1px solid rgba(0,200,83,.25)}
+.result-header.warn{background:linear-gradient(135deg,rgba(255,145,0,.15),rgba(255,145,0,.05));border:1px solid rgba(255,145,0,.25)}
+.result-header.danger{background:linear-gradient(135deg,rgba(255,61,0,.15),rgba(255,61,0,.05));border:1px solid rgba(255,61,0,.25)}
+.result-header.notfound{background:linear-gradient(135deg,rgba(122,159,192,.1),rgba(122,159,192,.03));border:1px solid rgba(122,159,192,.2)}
+.result-icon-wrap{
+  width:52px;height:52px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:1.4rem;
+  flex-shrink:0;
+}
+.result-icon-wrap.ok{background:rgba(0,200,83,.2);color:var(--green)}
+.result-icon-wrap.warn{background:rgba(255,145,0,.2);color:var(--orange)}
+.result-icon-wrap.danger{background:rgba(255,61,0,.2);color:var(--red)}
+.result-icon-wrap.notfound{background:rgba(122,159,192,.15);color:var(--text-dim)}
+.result-title{
+  font-family:var(--display);font-size:1.05rem;font-weight:700;color:var(--white);
+}
+.result-type{font-size:.75rem;color:var(--text-dim);margin-top:3px;font-family:var(--mono)}
+.result-body{
+  background:rgba(11,30,61,.6);
+  border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--rad) var(--rad);
+  padding:20px 24px;
+}
+.data-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:16px;
+}
+@media(max-width:600px){.data-grid{grid-template-columns:1fr}}
+.data-field label{
+  font-size:.68rem;text-transform:uppercase;letter-spacing:1px;
+  color:var(--text-dim);font-family:var(--mono);display:block;margin-bottom:4px;
+}
+.data-field span{
+  font-size:.9rem;color:var(--text);font-weight:500;
+}
+.data-field span.mono{font-family:var(--mono);color:var(--cyan-pale)}
+.result-actions{
+  display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:16px;
+  border-top:1px solid var(--border);
+}
+
+/* ══════════════════════════════════════════
+   HISTORIQUE
+══════════════════════════════════════════ */
+.histo-table{width:100%;border-collapse:collapse}
+.histo-table th{
+  font-size:.7rem;font-family:var(--mono);color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:.8px;padding:10px 14px;
+  border-bottom:1px solid var(--border);text-align:left;
+}
+.histo-table td{
+  padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.04);
+  font-size:.85rem;color:var(--text);
+}
+.histo-table tr:hover td{background:var(--glass)}
+.histo-table .mono-cell{font-family:var(--mono);font-size:.78rem;color:var(--cyan-pale)}
+
+/* ══════════════════════════════════════════
+   ADMIN
+══════════════════════════════════════════ */
+.admin-tabs{
+  display:flex;gap:0;background:var(--glass);
+  border:1px solid var(--border);border-radius:var(--rad-sm);
+  padding:4px;margin-bottom:24px;
+}
+.admin-tab{
+  flex:1;padding:9px;text-align:center;border:none;background:none;
+  border-radius:6px;cursor:pointer;color:var(--text-dim);
+  font-family:var(--sans);font-weight:600;font-size:.82rem;transition:var(--trans);
+}
+.admin-tab.active{background:var(--navy-mid);color:var(--cyan);box-shadow:0 2px 10px rgba(0,0,0,.2)}
+
+/* ══════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════ */
+@media(max-width:800px){
+  .sidebar{
+    position:fixed;left:-260px;top:0;bottom:0;z-index:200;
+    transition:left .3s ease;
+  }
+  .sidebar.open{left:0}
+  .sidebar-overlay{
+    display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);
+    z-index:199;backdrop-filter:blur(2px);
+  }
+  .sidebar.open~.main .sidebar-overlay{display:block}
+  .burger-btn{display:flex}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .content{padding:18px}
+  .doc-types{grid-template-columns:1fr 1fr}
+  .topbar{padding:0 18px}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr}
+  .doc-types{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- BOOT SCREEN -->
+<div id="boot-screen">
+  <div class="boot-logo">DGTTC <span>VERIFY</span></div>
+  <div style="font-family:var(--mono);font-size:.72rem;color:var(--text-dim);letter-spacing:2px">Chargement du système...</div>
+  <div class="boot-bar"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- ═══════════════ PAGE LOGIN ═══════════════ -->
+<div class="page active" id="page-login">
+  <div id="page-login-inner">
+    <div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;z-index:1">
+      <div class="login-wrap">
+        <div class="login-header">
+          <div class="login-emblem">🛡️</div>
+          <h1>DGTTC VERIFY</h1>
+          <p>Direction Générale des Transports Terrestres et de la Circulation</p>
+        </div>
+        <div class="login-card">
+          <div style="margin-bottom:20px;padding:12px 16px;background:rgba(0,180,216,.07);border:1px solid rgba(0,180,216,.2);border-radius:var(--rad-sm)">
+            <div style="font-size:.72rem;color:var(--cyan);font-family:var(--mono);margin-bottom:4px">ACCÈS SÉCURISÉ</div>
+            <div style="font-size:.8rem;color:var(--text-dim)">Authentifiez-vous avec vos identifiants DGTTC</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Matricule agent</label>
+            <div class="input-icon">
+              <i class="fas fa-id-badge"></i>
+              <input type="text" class="form-input" id="login-matricule" placeholder="Ex: ADM001 ou AGT001"
+                style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"
+                onkeydown="if(event.key==='Enter')doLogin()"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mot de passe</label>
+            <div class="input-icon">
+              <i class="fas fa-lock"></i>
+              <input type="password" class="form-input" id="login-pwd" placeholder="••••••••"
+                onkeydown="if(event.key==='Enter')doLogin()"/>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-full" id="login-btn" onclick="doLogin()">
+            <i class="fas fa-sign-in-alt"></i> Accéder au système
+          </button>
+          <div style="margin-top:16px;padding:10px;background:rgba(255,255,255,.03);border-radius:var(--rad-sm);font-size:.73rem;color:var(--text-dim);font-family:var(--mono)">
+            <div style="color:var(--cyan);margin-bottom:4px">Comptes de démo :</div>
+            <div>Admin : <span style="color:var(--text)">ADM001</span> / <span style="color:var(--text)">password</span></div>
+            <div>Agent : <span style="color:var(--text)">AGT001</span> / <span style="color:var(--text)">password</span></div>
+          </div>
+        </div>
+        <div class="login-footer">République de Côte d'Ivoire • <span>v2.1.0</span> • © 2025 DGTTC</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP SHELL ═══════════════ -->
+<div id="app-shell" class="hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">DGTTC <span>VERIFY</span></div>
+      <div class="brand-sub">Système de Vérification v2.1</div>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sidebar-avatar">?</div>
+      <div>
+        <div class="user-name" id="sidebar-name">—</div>
+        <div class="user-role" id="sidebar-role">—</div>
+        <div class="user-zone" id="sidebar-zone">—</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Principal</div>
+      <a class="nav-item active" data-page="verif" onclick="showView('verif',this)">
+        <i class="fas fa-search-plus"></i> Vérification
+      </a>
+      <a class="nav-item" data-page="histo" onclick="showView('histo',this)">
+        <i class="fas fa-history"></i> Historique
+      </a>
+      <div class="nav-section-label" id="admin-section" style="display:none">Administration</div>
+      <a class="nav-item" data-page="dashboard" onclick="showView('dashboard',this)" id="nav-dashboard" style="display:none">
+        <i class="fas fa-chart-line"></i> Tableau de bord
+      </a>
+      <a class="nav-item" data-page="admin" onclick="showView('admin',this)" id="nav-admin" style="display:none">
+        <i class="fas fa-cogs"></i> Administration
+      </a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="sidebar-version">DGTTC © 2025 — v2.1.0</div>
+      <button class="btn btn-secondary btn-sm" style="width:100%;justify-content:center" onclick="doLogout()">
+        <i class="fas fa-sign-out-alt"></i> Déconnexion
+      </button>
+    </div>
+  </aside>
+
+  <!-- SIDEBAR OVERLAY (mobile) -->
+  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <!-- MAIN -->
+  <div class="main" id="main">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="burger-btn" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title" id="topbar-title">Vérification des Documents</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-time" id="topbar-time">—</div>
+        <div class="notif-btn" title="Alertes">
+          <i class="fas fa-bell"></i>
+          <div class="notif-dot" id="notif-dot"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="main-content">
+
+      <!-- ─── VUE : VÉRIFICATION ─── -->
+      <div id="view-verif" class="page active">
+        <div class="verif-grid">
+          <!-- PANNEAU GAUCHE : saisie -->
+          <div>
+            <div class="card">
+              <div style="margin-bottom:16px">
+                <div style="font-family:var(--display);font-size:1.05rem;font-weight:700;color:var(--white);margin-bottom:4px">
+                  Type de document
+                </div>
+                <div style="font-size:.78rem;color:var(--text-dim)">Sélectionnez le document à vérifier</div>
+              </div>
+              <div class="doc-types">
+                <button class="doc-type-btn selected" data-type="permis" onclick="selectDocType('permis',this)">
+                  <i class="fas fa-id-card"></i>
+                  <span>Permis de conduire</span>
+                </button>
+                <button class="doc-type-btn" data-type="carte_grise" onclick="selectDocType('carte_grise',this)">
+                  <i class="fas fa-car"></i>
+                  <span>Carte grise</span>
+                </button>
+                <button class="doc-type-btn" data-type="visite_technique" onclick="selectDocType('visite_technique',this)">
+                  <i class="fas fa-clipboard-check"></i>
+                  <span>Visite technique</span>
+                </button>
+                <button class="doc-type-btn" data-type="assurance" onclick="selectDocType('assurance',this)">
+                  <i class="fas fa-shield-alt"></i>
+                  <span>Assurance</span>
+                </button>
+              </div>
+
+              <div style="font-family:var(--display);font-size:1.05rem;font-weight:700;color:var(--white);margin-bottom:12px">
+                Mode de saisie
+              </div>
+              <div class="mode-toggle">
+                <button class="mode-btn active" id="mode-manual" onclick="setMode('manuel')">
+                  <i class="fas fa-keyboard"></i> Saisie manuelle
+                </button>
+                <button class="mode-btn" id="mode-qr" onclick="setMode('qr')">
+                  <i class="fas fa-qrcode"></i> QR Code / Scan
+                </button>
+              </div>
+
+              <!-- Input manuel -->
+              <div id="input-manual">
+                <div class="form-group">
+                  <label class="form-label" id="ref-label">Numéro du document</label>
+                  <div class="input-icon">
+                    <i class="fas fa-hashtag"></i>
+                    <input type="text" class="form-input" id="ref-input"
+                      placeholder="Ex: PC-2021-045872"
+                      style="font-family:var(--mono);text-transform:uppercase"
+                      oninput="this.value=this.value.toUpperCase()"
+                      onkeydown="if(event.key==='Enter')doVerify()"/>
+                  </div>
+                </div>
+                <div style="display:flex;gap:10px">
+                  <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="doVerify()" id="verify-btn">
+                    <i class="fas fa-search"></i> Vérifier
+                  </button>
+                  <button class="btn btn-secondary" onclick="clearVerif()" title="Effacer">
+                    <i class="fas fa-times"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Input QR -->
+              <div id="input-qr" class="hidden">
+                <div class="qr-zone" id="qr-zone" onclick="simulateScan()">
+                  <div class="qr-corner tl"></div><div class="qr-corner tr"></div>
+                  <div class="qr-corner bl"></div><div class="qr-corner br"></div>
+                  <div class="qr-scan-line"></div>
+                  <div class="qr-icon"><i class="fas fa-qrcode"></i></div>
+                  <div class="qr-text">
+                    <strong>Pointez vers le QR Code</strong>
+                    Ou cliquez pour simuler un scan
+                  </div>
+                </div>
+                <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+                  <input type="text" class="form-input" id="qr-manual-input"
+                    placeholder="Code scanné apparaît ici..."
+                    style="font-family:var(--mono);font-size:.82rem"
+                    oninput="this.value=this.value.toUpperCase()"
+                    onkeydown="if(event.key==='Enter')doVerifyQR()"/>
+                  <button class="btn btn-primary btn-sm" onclick="doVerifyQR()">
+                    <i class="fas fa-check"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aide références -->
+            <div class="card" style="margin-top:18px">
+              <div style="font-size:.75rem;color:var(--text-dim);font-family:var(--mono);margin-bottom:12px;text-transform:uppercase;letter-spacing:.8px">
+                Références de test
+              </div>
+              <div id="test-refs" style="display:flex;flex-direction:column;gap:7px"></div>
+            </div>
+          </div>
+
+          <!-- PANNEAU DROIT : résultat -->
+          <div>
+            <div id="result-area">
+              <div class="card" style="text-align:center;padding:48px 24px">
+                <div style="font-size:3rem;opacity:.2;margin-bottom:16px">🔍</div>
+                <div style="font-size:.9rem;color:var(--text-dim)">
+                  Sélectionnez un type de document<br>et entrez une référence pour vérifier
+                </div>
+                <div style="margin-top:20px;font-size:.72rem;color:var(--text-dim);font-family:var(--mono)">
+                  Toutes les vérifications sont journalisées
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── VUE : HISTORIQUE ─── -->
+      <div id="view-histo" class="page">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px">
+          <div>
+            <div style="font-family:var(--display);font-size:1.2rem;font-weight:700;color:var(--white)">Historique des vérifications</div>
+            <div style="font-size:.8rem;color:var(--text-dim);margin-top:3px">Dernières 50 opérations enregistrées</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadHisto()">
+            <i class="fas fa-sync-alt"></i> Actualiser
+          </button>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="overflow-x:auto">
+            <table class="histo-table" id="histo-table">
+              <thead>
+                <tr>
+                  <th>Date / Heure</th>
+                  <th>Type</th>
+                  <th>Référence</th>
+                  <th>Mode</th>
+                  <th>Résultat</th>
+                  <th>Agent</th>
+                </tr>
+              </thead>
+              <tbody id="histo-body">
+                <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-dim)">
+                  <i class="fas fa-spinner fa-spin"></i> Chargement...
+                </td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── VUE : DASHBOARD (admin) ─── -->
+      <div id="view-dashboard" class="page">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--display);font-size:1.2rem;font-weight:700;color:var(--white)">Tableau de bord</div>
+          <div style="font-size:.8rem;color:var(--text-dim);margin-top:3px">Vue d'ensemble du système DGTTC</div>
+        </div>
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(21,101,192,.2);color:var(--cyan)"><i class="fas fa-search"></i></div><div><div class="stat-val" id="st-total">—</div><div class="stat-label">Vérifications totales</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(0,200,83,.15);color:var(--green)"><i class="fas fa-check-circle"></i></div><div><div class="stat-val" id="st-today">—</div><div class="stat-label">Aujourd'hui</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(0,200,83,.15);color:var(--green)"><i class="fas fa-thumbs-up"></i></div><div><div class="stat-val" id="st-ok">—</div><div class="stat-label">Docs valides</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(255,61,0,.15);color:var(--red)"><i class="fas fa-exclamation-triangle"></i></div><div><div class="stat-val" id="st-ko">—</div><div class="stat-label">Irrégularités</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(255,214,0,.12);color:var(--gold)"><i class="fas fa-users"></i></div><div><div class="stat-val" id="st-agents">—</div><div class="stat-label">Agents actifs</div></div></div>
+          <div class="stat-card"><div class="stat-icon" style="background:rgba(255,61,0,.15);color:var(--red)"><i class="fas fa-bell"></i></div><div><div class="stat-val" id="st-alertes">—</div><div class="stat-label">Alertes ouvertes</div></div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:4px">
+          <div class="card">
+            <div style="font-weight:700;color:var(--white);margin-bottom:16px;font-size:.9rem">Répartition par type de document</div>
+            <div class="bar-chart" id="bar-chart">
+              <div style="text-align:center;width:100%;color:var(--text-dim);font-size:.8rem;padding:20px">Chargement...</div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-weight:700;color:var(--white);margin-bottom:16px;font-size:.9rem">Dernières vérifications</div>
+            <div id="recent-list" style="display:flex;flex-direction:column;gap:10px">
+              <div style="color:var(--text-dim);font-size:.82rem">Chargement...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── VUE : ADMIN ─── -->
+      <div id="view-admin" class="page">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--display);font-size:1.2rem;font-weight:700;color:var(--white)">Administration</div>
+        </div>
+        <div class="admin-tabs">
+          <button class="admin-tab active" onclick="switchAdminTab('agents',this)">Agents</button>
+          <button class="admin-tab" onclick="switchAdminTab('docs',this)">Documents</button>
+          <button class="admin-tab" onclick="switchAdminTab('alertes',this)">Alertes</button>
+        </div>
+        <div id="admin-tab-content">
+          <div class="card" style="text-align:center;padding:40px;color:var(--text-dim)">
+            <i class="fas fa-cogs" style="font-size:2.5rem;opacity:.3;display:block;margin-bottom:12px"></i>
+            Sélectionnez un onglet pour administrer le système
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app-shell -->
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
+<script>
+/* ═══════════════════════════════════════════
+   DGTTC VERIFY — Application JS
+   SPA complète avec simulation BDD intégrée
+═══════════════════════════════════════════ */
+
+// ─── DONNÉES DE SIMULATION ──────────────────────────────────
+// (Remplacer les fetch() par de vrais appels à api.php en prod)
+const DB = {
+  users: [
+    {id:1,matricule:'ADM001',nom:'KONÉ',prenom:'Amadou',role:'admin',zone:'Direction Générale',pwd:'password'},
+    {id:2,matricule:'AGT001',nom:'DIABATÉ',prenom:'Fatou',role:'agent',zone:'Poste Péage Yopougon',pwd:'password'},
+    {id:3,matricule:'AGT002',nom:'TRAORÉ',prenom:'Moussa',role:'agent',zone:'Contrôle Adjamé',pwd:'password'},
+  ],
+  permis: [
+    {ref:'PC-2021-045872',qr:'QR-PC-045872',titulaire:'Jean-Baptiste KOUASSI',naissance:'15/03/1990',categories:'B, A',delivrance:'10/06/2021',expiration:'10/06/2031',autorite:'DGTTC Abidjan',statut:'valide'},
+    {ref:'PC-2019-012345',qr:'QR-PC-012345',titulaire:'Marie YÉBOUET',naissance:'22/07/1985',categories:'B',delivrance:'20/01/2019',expiration:'20/01/2024',autorite:'DGTTC Bouaké',statut:'expire'},
+    {ref:'PC-2023-078901',qr:'QR-PC-078901',titulaire:'Ibrahim BAMBA',naissance:'30/11/1995',categories:'B, C',delivrance:'05/03/2023',expiration:'05/03/2033',autorite:'DGTTC Abidjan',statut:'valide'},
+    {ref:'PC-2020-099001',qr:'QR-PC-099001',titulaire:'Cécile ASSOUMOU',naissance:'14/09/1988',categories:'B',delivrance:'12/08/2020',expiration:'12/08/2030',autorite:'DGTTC San-Pédro',statut:'suspendu'},
+  ],
+  cartes: [
+    {ref:'AB1234CI',qr:'QR-CG-AB1234',chassis:'VF37BHFPC48123456',vehicule:'Toyota Corolla',type:'Voiture',annee:2018,couleur:'Blanc',places:5,energie:'Essence',proprietaire:'Jean-Baptiste KOUASSI',delivrance:'10/04/2018',statut:'valide'},
+    {ref:'CD5678CI',qr:'QR-CG-CD5678',chassis:'WAUZZZ4G2DN012345',vehicule:'Volkswagen Golf',type:'Voiture',annee:2013,couleur:'Gris métallisé',places:5,energie:'Diesel',proprietaire:'Marie YÉBOUET',delivrance:'20/09/2013',statut:'valide'},
+    {ref:'EF9012CI',qr:'QR-CG-EF9012',chassis:'TMBJP7NE5G0234567',vehicule:'Hyundai Tucson',type:'Voiture',annee:2016,couleur:'Noir',places:5,energie:'Diesel',proprietaire:'Ibrahim BAMBA',delivrance:'05/11/2016',statut:'valide'},
+    {ref:'GH3456CI',qr:'QR-CG-GH3456',chassis:'KNAGC411895678901',vehicule:'Kia Picanto',type:'Voiture',annee:2009,couleur:'Rouge',places:5,energie:'Essence',proprietaire:'Cécile ASSOUMOU',delivrance:'18/07/2009',statut:'suspendu'},
+  ],
+  visites: [
+    {ref:'VT-2024-001122',qr:'QR-VT-001122',immat:'AB1234CI',centre:'Centre SOCATCI Abidjan',date_vt:'15/01/2024',expiration:'15/01/2025',resultat:'Favorable',technicien:'KOFFI Serge',statut:'valide'},
+    {ref:'VT-2022-004455',qr:'QR-VT-004455',immat:'CD5678CI',centre:'Centre SOCATCI Bouaké',date_vt:'10/06/2022',expiration:'10/06/2023',resultat:'Favorable',technicien:'OUATTARA Paul',statut:'expire'},
+    {ref:'VT-2024-007788',qr:'QR-VT-007788',immat:'EF9012CI',centre:'Centre SOCATCI Abidjan',date_vt:'20/03/2024',expiration:'20/03/2025',resultat:'Contre-visite',technicien:'KOFFI Serge',statut:'warn'},
+    {ref:'VT-2023-009900',qr:'QR-VT-009900',immat:'GH3456CI',centre:'Centre SOCATCI Yopougon',date_vt:'08/11/2023',expiration:'08/11/2024',resultat:'Favorable',technicien:'DIALLO Awa',statut:'expire'},
+  ],
+  assurances: [
+    {ref:'POL-NSIA-2024-00123',qr:'QR-AS-00123',immat:'AB1234CI',compagnie:'NSIA Assurances',couverture:'Tous risques',souscripteur:'Jean-Baptiste KOUASSI',effet:'01/01/2024',echeance:'01/01/2025',agence:'NSIA Plateau',statut:'valide'},
+    {ref:'POL-SAAR-2024-00456',qr:'QR-AS-00456',immat:'CD5678CI',compagnie:'SAAR CI',couverture:'Tiers simple',souscripteur:'Marie YÉBOUET',effet:'15/02/2024',echeance:'15/02/2025',agence:'SAAR Adjamé',statut:'valide'},
+    {ref:'POL-SAHAM-2023-00789',qr:'QR-AS-00789',immat:'EF9012CI',compagnie:'Saham Assurance',couverture:'Tiers étendu',souscripteur:'Ibrahim BAMBA',effet:'01/06/2023',echeance:'01/06/2024',agence:'Saham Yopougon',statut:'expire'},
+    {ref:'POL-ALLIANZ-2024-00321',qr:'QR-AS-00321',immat:'GH3456CI',compagnie:'Allianz CI',couverture:'Tiers simple',souscripteur:'Cécile ASSOUMOU',effet:'01/03/2024',echeance:'01/03/2025',agence:'Allianz Cocody',statut:'suspendu'},
+  ],
+};
+
+const REFS = {
+  permis: DB.permis.map(p=>({ref:p.ref,label:p.titulaire})),
+  carte_grise: DB.cartes.map(c=>({ref:c.ref,label:c.vehicule})),
+  visite_technique: DB.visites.map(v=>({ref:v.ref,label:v.immat})),
+  assurance: DB.assurances.map(a=>({ref:a.ref,label:a.compagnie})),
+};
+const LABELS = {
+  permis:'Numéro de permis (ex: PC-2021-045872)',
+  carte_grise:'Immatriculation ou N° châssis (ex: AB1234CI)',
+  visite_technique:'Numéro VT (ex: VT-2024-001122)',
+  assurance:'Numéro de police (ex: POL-NSIA-2024-00123)',
+};
+
+// ─── ÉTAT ───────────────────────────────────────────────────
+const ST = {
+  user: null,
+  docType: 'permis',
+  mode: 'manuel',
+  logs: JSON.parse(localStorage.getItem('dgttc_logs')||'[]'),
+};
+
+// ─── UTILITAIRES ────────────────────────────────────────────
+let toastT;
+function toast(msg,type='ok'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=`show ${type}`;
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('show'),3600);
+}
+function statusBadge(s){
+  const map={
+    valide:{cls:'badge-ok',icon:'fa-check-circle',label:'VALIDE'},
+    expire:{cls:'badge-warn',icon:'fa-clock',label:'EXPIRÉ'},
+    suspendu:{cls:'badge-danger',icon:'fa-ban',label:'SUSPENDU'},
+    warn:{cls:'badge-warn',icon:'fa-exclamation-triangle',label:'CONTRE-VISITE'},
+    annule:{cls:'badge-danger',icon:'fa-times-circle',label:'ANNULÉ'},
+    non_trouve:{cls:'badge-info',icon:'fa-question-circle',label:'INTROUVABLE'},
+  };
+  return map[s]||{cls:'badge-info',icon:'fa-info-circle',label:s.toUpperCase()};
+}
+function levelFromStatut(s){
+  if(s==='valide') return 'ok';
+  if(['expire','warn'].includes(s)) return 'warn';
+  return 'danger';
+}
+function updateClock(){
+  const now=new Date();
+  document.getElementById('topbar-time').textContent=
+    now.toLocaleDateString('fr-CI')+'  '+now.toLocaleTimeString('fr-CI');
+}
+
+// ─── AUTH ────────────────────────────────────────────────────
+function doLogin(){
+  const mat=document.getElementById('login-matricule').value.trim().toUpperCase();
+  const pwd=document.getElementById('login-pwd').value;
+  if(!mat||!pwd){toast('Remplissez tous les champs','err');return;}
+
+  // Simulation (en prod → fetch api.php action=login)
+  const user=DB.users.find(u=>u.matricule===mat&&u.pwd===pwd);
+  if(!user){toast('Matricule ou mot de passe incorrect','err');return;}
+
+  ST.user=user;
+  localStorage.setItem('dgttc_session',JSON.stringify({id:user.id,matricule:user.matricule,nom:user.nom,prenom:user.prenom,role:user.role,zone:user.zone}));
+
+  // Mettre à jour sidebar
+  const initials=(user.prenom[0]||'')+(user.nom[0]||'');
+  document.getElementById('sidebar-avatar').textContent=initials;
+  document.getElementById('sidebar-name').textContent=user.prenom+' '+user.nom;
+  document.getElementById('sidebar-role').textContent=user.role.toUpperCase();
+  document.getElementById('sidebar-zone').textContent=user.zone||'';
+
+  // Afficher menus admin si besoin
+  if(user.role==='admin'||user.role==='superviseur'){
+    document.getElementById('admin-section').style.display='';
+    document.getElementById('nav-dashboard').style.display='';
+    document.getElementById('nav-admin').style.display='';
+  }
+
+  document.getElementById('page-login').classList.remove('active');
+  document.getElementById('page-login').style.display='none';
+  document.getElementById('app-shell').classList.remove('hidden');
+
+  updateTestRefs();
+  loadHisto();
+  toast(`Bienvenue, ${user.prenom} !`,'ok');
+}
+
+function doLogout(){
+  ST.user=null;
+  localStorage.removeItem('dgttc_session');
+  location.reload();
+}
+
+// ─── NAV ──────────────────────────────────────────────────────
+function showView(name, el){
+  document.querySelectorAll('#main-content .page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const titles={verif:'Vérification des Documents',histo:'Historique des Contrôles',dashboard:'Tableau de Bord',admin:'Administration'};
+  document.getElementById('topbar-title').textContent=titles[name]||name;
+  if(name==='dashboard') loadDashboard();
+  if(name==='histo') loadHisto();
+  // Fermer sidebar mobile
+  document.getElementById('sidebar').classList.remove('open');
+}
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+// ─── VÉRIFICATION ─────────────────────────────────────────────
+function selectDocType(type, btn){
+  ST.docType=type;
+  document.querySelectorAll('.doc-type-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('ref-label').textContent=LABELS[type]||'Référence';
+  document.getElementById('ref-input').value='';
+  document.getElementById('ref-input').placeholder=REFS[type]?.[0]?.ref||'';
+  clearVerif();
+  updateTestRefs();
+}
+
+function setMode(m){
+  ST.mode=m;
+  document.getElementById('mode-manual').classList.toggle('active',m==='manuel');
+  document.getElementById('mode-qr').classList.toggle('active',m==='qr');
+  document.getElementById('input-manual').classList.toggle('hidden',m==='qr');
+  document.getElementById('input-qr').classList.toggle('hidden',m==='manuel');
+  if(m==='qr'){
+    document.getElementById('qr-zone').classList.add('active');
+  }
+}
+
+function updateTestRefs(){
+  const list=document.getElementById('test-refs');
+  const refs=REFS[ST.docType]||[];
+  list.innerHTML=refs.map(r=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;padding:6px 10px;border-radius:6px;border:1px solid var(--border);background:var(--glass);transition:.2s"
+      onclick="useRef('${r.ref}')"
+      onmouseover="this.style.background='rgba(255,255,255,.08)'"
+      onmouseout="this.style.background='var(--glass)'">
+      <span style="font-family:var(--mono);font-size:.72rem;color:var(--cyan-pale)">${r.ref}</span>
+      <span style="font-size:.72rem;color:var(--text-dim)">${r.label}</span>
+    </div>`).join('');
+}
+
+function useRef(ref){
+  document.getElementById('ref-input').value=ref;
+  document.getElementById('qr-manual-input').value=ref;
+  doVerify();
+}
+
+function simulateScan(){
+  // Simulation scan QR
+  const qrList=REFS[ST.docType]||[];
+  if(!qrList.length) return;
+  const pick=qrList[Math.floor(Math.random()*qrList.length)];
+  const zone=document.getElementById('qr-zone');
+  zone.style.borderColor='var(--cyan)';
+  zone.innerHTML=`<div class="qr-corner tl"></div><div class="qr-corner tr"></div><div class="qr-corner bl"></div><div class="qr-corner br"></div>
+    <div class="qr-scan-line"></div>
+    <div style="font-size:2rem;margin-bottom:10px">📷</div>
+    <div style="font-size:.82rem;color:var(--cyan)">Scan en cours...</div>`;
+  setTimeout(()=>{
+    document.getElementById('qr-manual-input').value=pick.ref;
+    zone.innerHTML=`<div class="qr-corner tl"></div><div class="qr-corner tr"></div><div class="qr-corner bl"></div><div class="qr-corner br"></div>
+      <div style="font-size:1.8rem;margin-bottom:8px;color:var(--green)">✅</div>
+      <div style="font-size:.82rem;color:var(--green)">Code détecté : ${pick.ref}</div>`;
+    doVerifyQR();
+  },1200);
+}
+
+function doVerifyQR(){
+  const ref=document.getElementById('qr-manual-input').value.trim().toUpperCase();
+  if(!ref){toast('Aucun code scanné','err');return;}
+  verifyDoc(ref,'qr_scan');
+}
+
+function doVerify(){
+  const ref=document.getElementById('ref-input').value.trim().toUpperCase();
+  if(!ref){toast('Saisissez une référence','err');return;}
+  verifyDoc(ref,'manuel');
+}
+
+function verifyDoc(ref, mode){
+  const btn=document.getElementById('verify-btn');
+  if(btn){btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Vérification...';}
+
+  setTimeout(()=>{
+    if(btn){btn.disabled=false;btn.innerHTML='<i class="fas fa-search"></i> Vérifier';}
+    const result=findDoc(ST.docType,ref);
+    renderResult(result,ref);
+    logAction(ST.docType,ref,mode,result);
+  },600);
+}
+
+function findDoc(type, ref){
+  const map={
+    permis: d=>d.ref===ref||d.qr===ref,
+    carte_grise: d=>d.ref===ref||d.qr===ref||d.chassis===ref,
+    visite_technique: d=>d.ref===ref||d.qr===ref,
+    assurance: d=>d.ref===ref||d.qr===ref,
+  };
+  const src={permis:DB.permis,carte_grise:DB.cartes,visite_technique:DB.visites,assurance:DB.assurances};
+  return (src[type]||[]).find(map[type])||null;
+}
+
+function renderResult(doc, ref){
+  const area=document.getElementById('result-area');
+  if(!doc){
+    area.innerHTML=`
+      <div class="result-box">
+        <div class="result-header notfound">
+          <div style="display:flex;align-items:center;gap:14px">
+            <div class="result-icon-wrap notfound"><i class="fas fa-question-circle"></i></div>
+            <div>
+              <div class="result-title">Document introuvable</div>
+              <div class="result-type">Référence : <span style="font-family:var(--mono);color:var(--cyan-pale)">${ref}</span></div>
+            </div>
+          </div>
+          <span class="badge badge-info"><i class="fas fa-search"></i> NON TROUVÉ</span>
+        </div>
+        <div class="result-body">
+          <div style="color:var(--text-dim);font-size:.88rem;line-height:1.6">
+            Aucun document ne correspond à cette référence dans la base DGTTC.<br>
+            Vérifiez la saisie ou signalez le document.
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-danger btn-sm" onclick="signalerDoc('${ref}')">
+              <i class="fas fa-flag"></i> Signaler
+            </button>
+            <button class="btn btn-secondary btn-sm" onclick="clearVerif()">
+              <i class="fas fa-redo"></i> Nouvelle recherche
+            </button>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const lvl = levelFromStatut(doc.statut);
+  const badge = statusBadge(doc.statut);
+  const iconMap={ok:'fa-check-circle',warn:'fa-exclamation-triangle',danger:'fa-times-circle'};
+  const typeLabels={permis:'Permis de conduire',carte_grise:'Carte grise / Immatriculation',visite_technique:'Visite technique',assurance:'Assurance véhicule'};
+
+  // Champs selon type
+  let fields='';
+  if(ST.docType==='permis'){
+    fields=`
+      <div class="data-field"><label>Titulaire</label><span>${doc.titulaire}</span></div>
+      <div class="data-field"><label>Date de naissance</label><span>${doc.naissance}</span></div>
+      <div class="data-field"><label>Catégories</label><span><strong style="color:var(--cyan)">${doc.categories}</strong></span></div>
+      <div class="data-field"><label>Date de délivrance</label><span>${doc.delivrance}</span></div>
+      <div class="data-field"><label>Date d'expiration</label><span>${doc.expiration}</span></div>
+      <div class="data-field"><label>Autorité</label><span>${doc.autorite}</span></div>
+      <div class="data-field"><label>Numéro</label><span class="mono">${doc.ref}</span></div>`;
+  } else if(ST.docType==='carte_grise'){
+    fields=`
+      <div class="data-field"><label>Immatriculation</label><span class="mono">${doc.ref}</span></div>
+      <div class="data-field"><label>Véhicule</label><span>${doc.vehicule} ${doc.annee}</span></div>
+      <div class="data-field"><label>Type</label><span>${doc.type}</span></div>
+      <div class="data-field"><label>Couleur</label><span>${doc.couleur}</span></div>
+      <div class="data-field"><label>Énergie</label><span>${doc.energie}</span></div>
+      <div class="data-field"><label>Propriétaire</label><span>${doc.proprietaire}</span></div>
+      <div class="data-field"><label>N° Châssis</label><span class="mono">${doc.chassis}</span></div>
+      <div class="data-field"><label>Délivrance</label><span>${doc.delivrance}</span></div>`;
+  } else if(ST.docType==='visite_technique'){
+    fields=`
+      <div class="data-field"><label>N° VT</label><span class="mono">${doc.ref}</span></div>
+      <div class="data-field"><label>Véhicule</label><span class="mono">${doc.immat}</span></div>
+      <div class="data-field"><label>Centre</label><span>${doc.centre}</span></div>
+      <div class="data-field"><label>Date visite</label><span>${doc.date_vt}</span></div>
+      <div class="data-field"><label>Expiration</label><span>${doc.expiration}</span></div>
+      <div class="data-field"><label>Résultat</label><span>${doc.resultat}</span></div>
+      <div class="data-field"><label>Technicien</label><span>${doc.technicien}</span></div>`;
+  } else if(ST.docType==='assurance'){
+    fields=`
+      <div class="data-field"><label>N° Police</label><span class="mono">${doc.ref}</span></div>
+      <div class="data-field"><label>Véhicule</label><span class="mono">${doc.immat}</span></div>
+      <div class="data-field"><label>Compagnie</label><span>${doc.compagnie}</span></div>
+      <div class="data-field"><label>Couverture</label><span>${doc.couverture}</span></div>
+      <div class="data-field"><label>Souscripteur</label><span>${doc.souscripteur}</span></div>
+      <div class="data-field"><label>Date d'effet</label><span>${doc.effet}</span></div>
+      <div class="data-field"><label>Échéance</label><span>${doc.echeance}</span></div>
+      <div class="data-field"><label>Agence</label><span>${doc.agence}</span></div>`;
+  }
+
+  area.innerHTML=`
+    <div class="result-box">
+      <div class="result-header ${lvl}">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div class="result-icon-wrap ${lvl}">
+            <i class="fas ${iconMap[lvl]}"></i>
+          </div>
+          <div>
+            <div class="result-title">${lvl==='ok'?'Document Valide':lvl==='warn'?'Attention Requise':'Document Invalide'}</div>
+            <div class="result-type">${typeLabels[ST.docType]||''}</div>
+          </div>
+        </div>
+        <span class="badge ${badge.cls}"><i class="fas ${badge.icon}"></i> ${badge.label}</span>
+      </div>
+      <div class="result-body">
+        <div class="data-grid">${fields}</div>
+        <div class="result-actions">
+          ${lvl!=='ok'?`<button class="btn btn-danger btn-sm" onclick="signalerDoc('${doc.ref}')"><i class="fas fa-flag"></i> Signaler infraction</button>`:''}
+          <button class="btn btn-secondary btn-sm" onclick="printResult()">
+            <i class="fas fa-print"></i> Imprimer
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="clearVerif()">
+            <i class="fas fa-redo"></i> Nouvelle
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+  const toastMsg={ok:`✅ Document VALIDE — ${doc.titulaire||doc.proprietaire||doc.souscripteur||''}`,warn:`⚠️ Document EXPIRÉ ou irrégulier`,danger:`🚫 Document INVALIDE — Infraction potentielle`};
+  const toastType={ok:'ok',warn:'warn',danger:'err'};
+  toast(toastMsg[lvl],toastType[lvl]);
+}
+
+function clearVerif(){
+  document.getElementById('ref-input').value='';
+  document.getElementById('qr-manual-input').value='';
+  document.getElementById('result-area').innerHTML=`
+    <div class="card" style="text-align:center;padding:48px 24px">
+      <div style="font-size:3rem;opacity:.2;margin-bottom:16px">🔍</div>
+      <div style="font-size:.9rem;color:var(--text-dim)">
+        Sélectionnez un type de document<br>et entrez une référence pour vérifier
+      </div>
+      <div style="margin-top:20px;font-size:.72rem;color:var(--text-dim);font-family:var(--mono)">
+        Toutes les vérifications sont journalisées
+      </div>
+    </div>`;
+  // Reset QR zone
+  document.getElementById('qr-zone').innerHTML=`
+    <div class="qr-corner tl"></div><div class="qr-corner tr"></div>
+    <div class="qr-corner bl"></div><div class="qr-corner br"></div>
+    <div class="qr-scan-line"></div>
+    <div class="qr-icon"><i class="fas fa-qrcode"></i></div>
+    <div class="qr-text"><strong>Pointez vers le QR Code</strong>Ou cliquez pour simuler un scan</div>`;
+}
+
+function signalerDoc(ref){
+  const motif=prompt(`Motif du signalement pour ${ref}:`,'Document suspect / Non conforme');
+  if(!motif) return;
+  toast(`Alerte enregistrée pour ${ref}`,'warn');
+}
+function printResult(){
+  window.print();
+}
+
+// ─── JOURNAL ─────────────────────────────────────────────────
+function logAction(type,ref,mode,doc){
+  const typeLabels={permis:'Permis',carte_grise:'Carte grise',visite_technique:'Visite tech.',assurance:'Assurance'};
+  const entry={
+    id:Date.now(),
+    date:new Date().toLocaleString('fr-CI'),
+    type:typeLabels[type]||type,
+    reference:ref,
+    mode:mode==='qr_scan'?'QR Scan':'Manuel',
+    resultat:doc?(doc.statut||'valide'):'non_trouve',
+    agent:ST.user?(ST.user.prenom+' '+ST.user.nom):'Système',
+    zone:ST.user?.zone||'—',
+  };
+  ST.logs.unshift(entry);
+  if(ST.logs.length>200) ST.logs.pop();
+  localStorage.setItem('dgttc_logs',JSON.stringify(ST.logs));
+  refreshHistoIfVisible();
+}
+
+function loadHisto(){
+  const tbody=document.getElementById('histo-body');
+  if(!tbody) return;
+  if(!ST.logs.length){
+    tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-dim)">Aucune vérification enregistrée</td></tr>`;
+    return;
+  }
+  const badge=statusBadge;
+  tbody.innerHTML=ST.logs.slice(0,50).map(l=>{
+    const b=badge(l.resultat);
+    return `<tr>
+      <td class="mono-cell">${l.date}</td>
+      <td>${l.type}</td>
+      <td class="mono-cell">${l.reference}</td>
+      <td><span style="font-size:.75rem;color:var(--text-dim)">${l.mode}</span></td>
+      <td><span class="badge ${b.cls}" style="font-size:.65rem"><i class="fas ${b.icon}"></i> ${b.label}</span></td>
+      <td style="font-size:.78rem;color:var(--text-dim)">${l.agent}</td>
+    </tr>`;
+  }).join('');
+}
+
+function refreshHistoIfVisible(){
+  if(document.getElementById('view-histo')?.classList.contains('active')) loadHisto();
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────────
+function loadDashboard(){
+  const total=ST.logs.length;
+  const today=ST.logs.filter(l=>l.date.startsWith(new Date().toLocaleDateString('fr-CI'))).length;
+  const ok=ST.logs.filter(l=>l.resultat==='valide').length;
+  const ko=ST.logs.filter(l=>['expire','suspendu','annule','danger'].includes(l.resultat)).length;
+
+  document.getElementById('st-total').textContent=total;
+  document.getElementById('st-today').textContent=today;
+  document.getElementById('st-ok').textContent=ok;
+  document.getElementById('st-ko').textContent=ko;
+  document.getElementById('st-agents').textContent=DB.users.filter(u=>u.role==='agent').length;
+  document.getElementById('st-alertes').textContent=0;
+
+  // Bar chart par type
+  const typeCount={permis:0,carte_grise:0,visite_technique:0,assurance:0};
+  ST.logs.forEach(l=>{
+    const k=Object.keys(typeCount).find(k=>l.type.toLowerCase().includes(k.split('_')[0]));
+    if(k) typeCount[k]++;
+  });
+  const maxVal=Math.max(...Object.values(typeCount),1);
+  const colors={'permis':'var(--cyan)','carte_grise':'var(--blue-v)','visite_technique':'var(--green)','assurance':'var(--gold)'};
+  const names={'permis':'Permis','carte_grise':'Carte grise','visite_technique':'VT','assurance':'Assurance'};
+  document.getElementById('bar-chart').innerHTML=Object.entries(typeCount).map(([k,v])=>`
+    <div class="bar-wrap">
+      <div style="font-size:.7rem;font-family:var(--mono);color:var(--text-dim);margin-bottom:4px">${v}</div>
+      <div class="bar" style="height:${Math.max(8,v/maxVal*80)}px;background:${colors[k]};opacity:.8"></div>
+      <div class="bar-lbl">${names[k]}</div>
+    </div>`).join('');
+
+  // Dernières vérifs
+  document.getElementById('recent-list').innerHTML=ST.logs.slice(0,6).map(l=>{
+    const b=statusBadge(l.resultat);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;background:var(--glass)">
+      <span class="badge ${b.cls}" style="font-size:.62rem;flex-shrink:0">${b.label}</span>
+      <div style="min-width:0;flex:1">
+        <div style="font-family:var(--mono);font-size:.72rem;color:var(--cyan-pale);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.reference}</div>
+        <div style="font-size:.68rem;color:var(--text-dim)">${l.type} — ${l.agent}</div>
+      </div>
+      <div style="font-size:.65rem;color:var(--text-dim);flex-shrink:0">${l.date.split(' ')[1]||''}</div>
+    </div>`;
+  }).join('')||'<div style="color:var(--text-dim);font-size:.82rem">Aucune vérification</div>';
+}
+
+// ─── ADMIN ────────────────────────────────────────────────────
+function switchAdminTab(tab,btn){
+  document.querySelectorAll('.admin-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const content=document.getElementById('admin-tab-content');
+  if(tab==='agents'){
+    content.innerHTML=`<div class="card" style="padding:0;overflow:hidden">
+      <table class="histo-table">
+        <thead><tr><th>Matricule</th><th>Nom</th><th>Rôle</th><th>Zone</th><th>Actions</th></tr></thead>
+        <tbody>${DB.users.map(u=>`<tr>
+          <td class="mono-cell">${u.matricule}</td>
+          <td>${u.prenom} ${u.nom}</td>
+          <td><span class="badge ${u.role==='admin'?'badge-warn':'badge-info'}">${u.role.toUpperCase()}</span></td>
+          <td style="font-size:.8rem;color:var(--text-dim)">${u.zone||'—'}</td>
+          <td><button class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></button></td>
+        </tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+  } else if(tab==='docs'){
+    const counts=[
+      {label:'Permis de conduire',n:DB.permis.length,valides:DB.permis.filter(p=>p.statut==='valide').length,icon:'fas fa-id-card',color:'var(--cyan)'},
+      {label:'Cartes grises',n:DB.cartes.length,valides:DB.cartes.filter(p=>p.statut==='valide').length,icon:'fas fa-car',color:'var(--blue-v)'},
+      {label:'Visites techniques',n:DB.visites.length,valides:DB.visites.filter(p=>p.statut==='valide').length,icon:'fas fa-clipboard-check',color:'var(--green)'},
+      {label:'Assurances',n:DB.assurances.length,valides:DB.assurances.filter(p=>p.statut==='valide').length,icon:'fas fa-shield-alt',color:'var(--gold)'},
+    ];
+    content.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+      ${counts.map(c=>`<div class="card">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+          <div style="width:40px;height:40px;border-radius:8px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;color:${c.color}"><i class="${c.icon}"></i></div>
+          <div style="font-weight:600;font-size:.88rem">${c.label}</div>
+        </div>
+        <div style="font-family:var(--display);font-size:2rem;font-weight:800;color:var(--white)">${c.n}</div>
+        <div style="font-size:.75rem;color:var(--text-dim);margin-top:4px">${c.valides} valides · ${c.n-c.valides} irréguliers</div>
+      </div>`).join('')}
+    </div>`;
+  } else {
+    content.innerHTML=`<div class="card" style="text-align:center;padding:48px;color:var(--text-dim)">
+      <i class="fas fa-bell" style="font-size:2.5rem;opacity:.2;display:block;margin-bottom:12px"></i>
+      Aucune alerte ouverte
+    </div>`;
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────
+// Vérifier session existante
+(function init(){
+  setTimeout(()=>{
+    document.getElementById('boot-screen').style.opacity='0';
+    setTimeout(()=>document.getElementById('boot-screen').style.display='none',500);
+  },1000);
+
+  // Restaurer session
+  try{
+    const s=localStorage.getItem('dgttc_session');
+    if(s){
+      const u=JSON.parse(s);
+      const found=DB.users.find(x=>x.matricule===u.matricule);
+      if(found){
+        ST.user=found;
+        const initials=(found.prenom[0]||'')+(found.nom[0]||'');
+        document.getElementById('sidebar-avatar').textContent=initials;
+        document.getElementById('sidebar-name').textContent=found.prenom+' '+found.nom;
+        document.getElementById('sidebar-role').textContent=found.role.toUpperCase();
+        document.getElementById('sidebar-zone').textContent=found.zone||'';
+        if(found.role==='admin'||found.role==='superviseur'){
+          document.getElementById('admin-section').style.display='';
+          document.getElementById('nav-dashboard').style.display='';
+          document.getElementById('nav-admin').style.display='';
+        }
+        document.getElementById('page-login').style.display='none';
+        document.getElementById('app-shell').classList.remove('hidden');
+        updateTestRefs();
+        loadHisto();
+      }
+    }
+  }catch(e){}
+
+  // Horloge
+  updateClock();
+  setInterval(updateClock,1000);
+  updateTestRefs();
+})();
+</script>
+</body>
+</html>
